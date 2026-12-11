@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/active-job",
+    "crates/active-job-redis",
+    "crates/active-job-axum",
+    "examples/axum-sidekiq",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT"
+authors = ["Bindles"]
+repository = "https://github.com/Bindles/active-job"

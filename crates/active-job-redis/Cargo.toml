@@ -1,0 +1,22 @@
+[package]
+name = "active-job-redis"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Redis store for active-job: the Sidekiq queue, schedule, retry and dead keys."
+keywords = ["jobs", "sidekiq", "redis", "queue"]
+categories = ["asynchronous"]
+
+[dependencies]
+active-job = { path = "../active-job", version = "0.1.0" }
+async-trait = "0.1"
+redis = { version = "1.8", default-features = false, features = ["tokio-comp"] }
+serde_json = "1"
+time = { version = "0.3", features = ["formatting", "parsing"] }
+tokio = { version = "1", features = ["rt", "sync", "time"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

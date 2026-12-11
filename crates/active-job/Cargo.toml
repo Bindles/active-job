@@ -1,0 +1,25 @@
+[package]
+name = "active-job"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "ActiveJob-shaped jobs for Rust on Sidekiq's Redis protocol."
+keywords = ["jobs", "sidekiq", "redis", "queue", "background-jobs"]
+categories = ["asynchronous", "web-programming"]
+
+[dependencies]
+async-trait = "0.1"
+rand = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+time = { version = "0.3", features = ["formatting", "parsing"] }
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+tracing = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
