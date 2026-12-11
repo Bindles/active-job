@@ -1,7 +1,6 @@
 # active-job
 
 [![CI](https://github.com/Bindles/active-job/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bindles/active-job/actions/workflows/ci.yml)
-[![crates.io](https://img.shields.io/crates/v/active-job.svg)](https://crates.io/crates/active-job)
 
 ActiveJob-shaped jobs for Rust, on [Sidekiq](https://sidekiq.org)'s Redis
 protocol.
@@ -108,8 +107,6 @@ Known gaps in 0.1.0:
 
 - Older Sidekiq clients wrote float timestamps. `created_at` must be integer
   epoch milliseconds here.
-- Retry and delete in the Redis store write the exact stored member back. A
-  job written by Ruby with a different key order can miss its `ZREM`.
 - Promotion `ZREM`s before `LPUSH`; a crash between the two loses that job.
 - Ruby ActiveJob wrapper payloads are not read. See the list above.
 

@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+homepage.workspace = true
 description = "Redis store for active-job: the Sidekiq queue, schedule, retry and dead keys."
 keywords = ["jobs", "sidekiq", "redis", "queue"]
 categories = ["asynchronous"]

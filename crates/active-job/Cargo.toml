@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+homepage.workspace = true
 description = "ActiveJob-shaped jobs for Rust on Sidekiq's Redis protocol."
 keywords = ["jobs", "sidekiq", "redis", "queue", "background-jobs"]
 categories = ["asynchronous", "web-programming"]

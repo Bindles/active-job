@@ -2,8 +2,8 @@
 //!
 //! Keys match Sidekiq: `queue:{name}` lists, the `queues` set, and the
 //! `schedule`, `retry` and `dead` sorted sets, scored by epoch seconds. A job
-//! written by this crate is a job a Ruby Sidekiq worker can run, and the other
-//! way round.
+//! written by this crate uses the same keys and JSON as Sidekiq. One argument
+//! per job; the core README lists the current limits.
 //!
 //! ```no_run
 //! use active_job::Client;
@@ -78,6 +78,28 @@ impl RedisStore {
 
     async fn connection(&self) -> redis::aio::MultiplexedConnection {
         self.connection.clone()
+    }
+
+    /// Every stored member of a sorted set. The bytes matter: Redis removes a
+    /// member by exact value, and another client can write different bytes for
+    /// the same job.
+    async fn members(
+        &self,
+        name: &str,
+        connection: &mut redis::aio::MultiplexedConnection,
+    ) -> Result<Vec<String>, Error> {
+        redis::cmd("ZRANGE")
+            .arg(name)
+            .arg(0)
+            .arg(-1)
+            .query_async(connection)
+            .await
+            .map_err(broker)
+    }
+
+    /// Whether a stored member is the job with this jid.
+    fn matches(&self, body: &str, jid: &str) -> bool {
+        active_job::decode(body).is_ok_and(|payload| payload.jid == jid)
     }
 }
 
@@ -340,30 +362,42 @@ impl Broker for RedisStore {
     }
 
     async fn remove(&self, set: Set, job: &Payload) -> Result<bool, Error> {
-        let body = active_job::encode(job)?;
+        let name = self.key(Self::set_key(set));
         let mut connection = self.connection().await;
 
-        let removed: u64 = redis::cmd("ZREM")
-            .arg(self.key(Self::set_key(set)))
-            .arg(body)
-            .query_async(&mut connection)
-            .await
-            .map_err(broker)?;
+        // Remove the stored member, not a re-encoded copy: a Ruby client can
+        // write the same job with a different key order.
+        for body in self.members(&name, &mut connection).await? {
+            if self.matches(&body, &job.jid) {
+                let removed: u64 = redis::cmd("ZREM")
+                    .arg(&name)
+                    .arg(&body)
+                    .query_async(&mut connection)
+                    .await
+                    .map_err(broker)?;
+                return Ok(removed > 0);
+            }
+        }
 
-        Ok(removed > 0)
+        Ok(false)
     }
 
     async fn requeue(&self, job: &Payload) -> Result<(), Error> {
-        let body = active_job::encode(job)?;
         let mut connection = self.connection().await;
 
-        for name in ["retry", "dead"] {
-            let _: u64 = redis::cmd("ZREM")
-                .arg(self.key(name))
-                .arg(&body)
-                .query_async(&mut connection)
-                .await
-                .map_err(broker)?;
+        for set in ["retry", "dead"] {
+            let name = self.key(set);
+            for body in self.members(&name, &mut connection).await? {
+                if self.matches(&body, &job.jid) {
+                    let _: u64 = redis::cmd("ZREM")
+                        .arg(&name)
+                        .arg(&body)
+                        .query_async(&mut connection)
+                        .await
+                        .map_err(broker)?;
+                    break;
+                }
+            }
         }
 
         self.push(job).await

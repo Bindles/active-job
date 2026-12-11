@@ -246,7 +246,7 @@ fn truncate(mut message: String) -> String {
 #[cfg(test)]
 mod tests {
     use std::collections::VecDeque;
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
 
     use async_trait::async_trait;
@@ -257,6 +257,7 @@ mod tests {
 
     static RUNS: AtomicUsize = AtomicUsize::new(0);
     static PANICS: AtomicUsize = AtomicUsize::new(0);
+    static ATTEMPT: AtomicU32 = AtomicU32::new(0);
 
     #[derive(Default)]
     struct Inner {
@@ -498,6 +499,19 @@ mod tests {
     }
 
     #[derive(Debug, Serialize, Deserialize)]
+    struct RecordAttempt;
+
+    #[async_trait]
+    impl Job for RecordAttempt {
+        const KIND: &'static str = "RecordAttempt";
+
+        async fn perform(&self, ctx: &JobContext) -> Result<(), Error> {
+            ATTEMPT.store(ctx.attempt(), Ordering::SeqCst);
+            Ok(())
+        }
+    }
+
+    #[derive(Debug, Serialize, Deserialize)]
     struct Panic;
 
     #[async_trait]
@@ -516,6 +530,7 @@ mod tests {
             .register::<Add>()
             .register::<Fail>()
             .register::<NoRetry>()
+            .register::<RecordAttempt>()
             .register::<Panic>();
 
         let mut worker = Worker::new(broker, registry);
@@ -592,6 +607,18 @@ mod tests {
 
         assert_eq!(broker.dead().len(), 1);
         assert_eq!(broker.stats().await.unwrap().failed, 2);
+    }
+
+    #[tokio::test]
+    async fn the_attempt_number_counts_the_retries() {
+        let broker = TestBroker::default();
+        let mut job = payload(&RecordAttempt);
+        job.retry_count = Some(3);
+        broker.push_now(job);
+
+        worker(broker).tick().await.unwrap();
+
+        assert_eq!(ATTEMPT.load(Ordering::SeqCst), 5);
     }
 
     #[tokio::test]

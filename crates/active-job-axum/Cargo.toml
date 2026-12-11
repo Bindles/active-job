@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+homepage.workspace = true
 description = "Sidekiq-style dashboard for active-job: queues, retries, scheduled, dead, stats."
 keywords = ["jobs", "sidekiq", "dashboard", "axum"]
 categories = ["asynchronous", "web-programming"]
