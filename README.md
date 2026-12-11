@@ -1,7 +1,14 @@
 # active-job
 
+[![CI](https://github.com/Bindles/active-job/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bindles/active-job/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/active-job.svg)](https://crates.io/crates/active-job)
+
 ActiveJob-shaped jobs for Rust, on [Sidekiq](https://sidekiq.org)'s Redis
 protocol.
+
+[Website](https://bindles-rust-ports-qr8ppo.freebuff.site/active-job) ·
+[Source](https://github.com/Bindles/active-job) ·
+[Blog: the Sidekiq wire format](https://bindles-rust-ports-qr8ppo.freebuff.site/blog/sidekiq-wire-format)
 
 A job is data plus a `perform` method. It crosses a process boundary as the
 Sidekiq job JSON, so a Rust worker and a Ruby Sidekiq worker can share the same

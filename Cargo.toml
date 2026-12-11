@@ -14,3 +14,4 @@ rust-version = "1.89"
 license = "MIT"
 authors = ["Bindles"]
 repository = "https://github.com/Bindles/active-job"
+homepage = "https://bindles-rust-ports-qr8ppo.freebuff.site"
