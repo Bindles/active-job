@@ -5,7 +5,8 @@ protocol.
 
 A job is data plus a `perform` method. It crosses a process boundary as the
 Sidekiq job JSON, so a Rust worker and a Ruby Sidekiq worker can share the same
-queues.
+queues. One job carries one argument (`args` has one value); a payload with
+more args goes to `dead` instead of running the wrong argument.
 
 | Rails ActiveJob | active-job |
 |---|---|
@@ -92,8 +93,19 @@ crate: one function would be below the card floor.
 ## Status
 
 0.1.0. Core, memory broker, retry/dead handling, Redis store, dashboard and a
-demo. 50 tests; the 8 Redis tests skip without a server. Format and clippy
+demo. 51 tests; the 8 Redis tests skip without a server. Format and clippy
 clean. MSRV 1.89, edition 2021, MIT.
+
+Known gaps in 0.1.0:
+
+- `retry_count` starts at 1 after the first failure, where Sidekiq writes 0.
+  The wait between attempts is unchanged.
+- Older Sidekiq clients wrote float timestamps. `created_at` must be integer
+  epoch milliseconds here.
+- Retry and delete in the Redis store write the exact stored member back. A
+  job written by Ruby with a different key order can miss its `ZREM`.
+- Promotion `ZREM`s before `LPUSH`; a crash between the two loses that job.
+- Ruby ActiveJob wrapper payloads are not read. See the list above.
 
 Run the demo:
 

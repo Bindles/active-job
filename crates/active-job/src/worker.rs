@@ -165,13 +165,16 @@ impl<B: Broker + 'static> Worker<B> {
             .runner(&payload.class)
             .ok_or_else(|| Error::UnknownJob(payload.class.clone()))?;
 
-        let value = payload
-            .args
-            .first()
-            .cloned()
-            .ok_or_else(|| Error::Invalid("the payload has no args".to_owned()))?;
+        if payload.args.len() != 1 {
+            // A Sidekiq job with two args is not a job this crate can run.
+            // Fail loudly instead of running the first arg alone.
+            return Err(Error::Invalid(format!(
+                "expected one argument, found {}",
+                payload.args.len()
+            )));
+        }
 
-        runner(value, ctx.clone()).await
+        runner(payload.args[0].clone(), ctx.clone()).await
     }
 
     /// Record a failure and decide between retry, dead and drop.
