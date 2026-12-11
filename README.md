@@ -74,8 +74,9 @@ The payload is the Sidekiq job JSON, field for field:
 Keys: `queue:{name}` (list), `queues` (set), `schedule`, `retry` and `dead`
 (sorted sets, score = epoch seconds), `stat:processed` and `stat:failed`.
 
-Retries use Sidekiq's backoff: `n^4 + 15 + jitter * (n + 1)` seconds, with
-`n = retry_count`, capped at one hour. After the limit a job moves to `dead`.
+Retries use Sidekiq's backoff: `n^4 + 15 + jitter` seconds, with
+`n = retry_count` and `jitter` in `0..10 * (n + 1)`, capped at one hour.
+After the limit a job moves to `dead`.
 
 ## Crates
 
@@ -105,8 +106,6 @@ clean. MSRV 1.89, edition 2021, MIT.
 
 Known gaps in 0.1.0:
 
-- `retry_count` starts at 1 after the first failure, where Sidekiq writes 0.
-  The wait between attempts is unchanged.
 - Older Sidekiq clients wrote float timestamps. `created_at` must be integer
   epoch milliseconds here.
 - Retry and delete in the Redis store write the exact stored member back. A

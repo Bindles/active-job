@@ -32,14 +32,13 @@ impl Default for WorkerConfig {
     }
 }
 
-/// Sidekiq's retry delay: `n^4 + 15 + jitter * (n + 1)` seconds, capped at one
-/// hour.
+/// Sidekiq's retry delay: `n^4 + 15 + jitter` seconds, capped at one hour.
 ///
-/// `jitter` is the random part, 0..=9 in a worker. Passing it in keeps the
-/// policy testable without sleeping.
+/// `jitter` is the random part, 0..10 * (n + 1) in a worker. Passing it in
+/// keeps the policy testable without sleeping.
 pub fn retry_delay(retry_count: u32, jitter: u32) -> Duration {
     let n = u64::from(retry_count);
-    let seconds = n.pow(4) + 15 + u64::from(jitter) * (n + 1);
+    let seconds = n.pow(4) + 15 + u64::from(jitter);
 
     Duration::from_secs(seconds.min(3600))
 }
@@ -149,7 +148,7 @@ impl<B: Broker + 'static> Worker<B> {
             payload.jid.clone(),
             payload.class.clone(),
             payload.queue.clone(),
-            payload.retry_count.unwrap_or(0) + 1,
+            payload.retry_count.map_or(1, |retries| retries + 2),
             self.services.clone(),
         );
 
@@ -188,11 +187,20 @@ impl<B: Broker + 'static> Worker<B> {
         payload.error_class = Some(if unknown { "UnknownJob" } else { "JobError" }.to_owned());
         payload.queue = payload.retry_queue().to_owned();
 
-        if payload.failed_at.is_none() {
-            payload.failed_at = Some(epoch_millis(now));
-        } else {
-            payload.retried_at = Some(epoch_millis(now));
-        }
+        // Sidekiq writes `retry_count: 0` on the first failure and increments
+        // on later ones. The same number indexes the backoff.
+        let count = match payload.retry_count {
+            Some(previous) => {
+                payload.retried_at = Some(epoch_millis(now));
+                payload.retry_count = Some(previous + 1);
+                previous + 1
+            }
+            None => {
+                payload.failed_at = Some(epoch_millis(now));
+                payload.retry_count = Some(0);
+                0
+            }
+        };
 
         if unknown {
             // A deploy skew must not burn attempts or retries.
@@ -204,20 +212,18 @@ impl<B: Broker + 'static> Worker<B> {
             return Ok(());
         }
 
-        let previous = payload.retry_count.unwrap_or(0);
         let max = match payload.retry {
             RetryField::Flag(true) => 25,
             RetryField::Count(times) => times,
             RetryField::Flag(false) => 0,
         };
 
-        if previous >= max {
+        if count >= max {
             return self.broker.dead(&payload).await;
         }
 
-        payload.retry_count = Some(previous + 1);
-
-        let delay = retry_delay(previous, rand::random::<u32>() % 10);
+        let jitter = rand::random::<u32>() % (10 * (count + 1));
+        let delay = retry_delay(count, jitter);
         self.broker.retry_at(&payload, now + delay).await
     }
 }
@@ -532,7 +538,8 @@ mod tests {
         assert_eq!(retry_delay(0, 0), Duration::from_secs(15));
         assert_eq!(retry_delay(1, 0), Duration::from_secs(16));
         assert_eq!(retry_delay(2, 0), Duration::from_secs(31));
-        assert_eq!(retry_delay(2, 5), Duration::from_secs(46));
+        assert_eq!(retry_delay(2, 5), Duration::from_secs(36));
+        assert_eq!(retry_delay(2, 29), Duration::from_secs(60));
         assert_eq!(retry_delay(100, 9), Duration::from_secs(3600));
     }
 
@@ -574,7 +581,7 @@ mod tests {
 
         let retry = broker.retry();
         assert_eq!(retry.len(), 1);
-        assert_eq!(retry[0].1.retry_count, Some(1));
+        assert_eq!(retry[0].1.retry_count, Some(0));
         assert!(retry[0].1.failed_at.is_some());
 
         let wait = retry[0].0 - epoch_millis(OffsetDateTime::now_utc());
