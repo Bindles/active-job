@@ -3,7 +3,7 @@
 ActiveJob-shaped jobs for Rust, with no store built in.
 
 This crate holds the job trait, the client, the worker, the retry policy, the
-payload and the in-memory broker. Add [`active-job-redis`](https://crates.io/crates/active-job-redis)
+payload and the in-memory broker. Add [`active-job-redis`](https://github.com/Bindles/active-job#crates)
 for Sidekiq's Redis protocol, or implement `Broker` for your own store.
 
 Part of [#rustports](https://github.com/Bindles/bindles#rust-ports).
@@ -39,11 +39,13 @@ worker share one queue: the payload is the contract.
 
 ```toml
 [dependencies]
-active-job = "0.1"
+active-job = { git = "https://github.com/Bindles/active-job" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 async-trait = "0.1"
 serde = { version = "1", features = ["derive"] }
 ```
+
+Not on crates.io yet. Use the git dependency above.
 
 No default features are needed. The crate uses tokio for time and tasks,
 `serde_json` for the codec, and `thiserror` for errors.
@@ -253,19 +255,22 @@ Sidekiq keys. A payload with zero or two args is rejected.
 
 ## Errors
 
-`active_job::Error` covers:
+`active_job::Error` has seven variants:
 
 | Variant | Cause |
 |---|---|
-| Encode | The job could not be serialized, or the payload is too big. |
-| Decode | The bytes are not a valid job, or have the wrong arity. |
-| Store | The broker failed. |
-| Unknown | The `class` has no registered `Job`. |
-| Panic | `perform` panicked. The job is retried or killed by policy. |
+| `UnknownJob(String)` | No job is registered for that `class`; the job goes to `dead`. |
+| `Broker(String)` | The store failed. |
+| `Json` | The payload is not valid JSON, or the job did not deserialize. |
+| `Job(String)` | The job's own `perform` failed. |
+| `TooLarge` | The payload is over the 1 MiB cap. |
+| `Jid` | A jid is not 24 lower-case hex chars. |
+| `Invalid(String)` | A value the caller passed is not valid. |
 
-A job error is the job's own type: `perform` returns `active_job::Error`, so a
-failure inside a job is also a library error. Use `Error::Store` or a custom
-message with `Error::Other` when you need to tell them apart.
+A job failure is `Error::Job`, not a separate type. Put the detail in the
+message: `Error::Job(format!("resize failed: {error}"))`. The worker treats
+`Job`, `Broker`, `Json` and `UnknownJob` as failures; `TooLarge`, `Jid` and
+`Invalid` are local validation errors.
 
 ## Tests
 

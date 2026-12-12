@@ -1,9 +1,6 @@
 # active-job
 
 [![CI](https://github.com/Bindles/active-job/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bindles/active-job/actions/workflows/ci.yml)
-[![crates.io](https://img.shields.io/crates/v/active-job.svg)](https://crates.io/crates/active-job)
-[![docs.rs](https://docs.rs/active-job/badge.svg)](https://docs.rs/active-job)
-
 ActiveJob-shaped background jobs for Rust, on [Sidekiq](https://sidekiq.org)'s
 Redis wire format.
 
@@ -15,6 +12,9 @@ Part of [#rustports](https://github.com/Bindles/bindles#rust-ports).
 
 **Status:** 0.1.0. 52 tests plus one doc test. Format and clippy clean. Redis
 tests skip when no server is running.
+
+**Not on crates.io yet.** Until the first publish, depend on the git
+repository. The snippets below use git dependencies.
 
 - [Why](#why)
 - [Features](#features)
@@ -74,7 +74,7 @@ See [Limits](#limits).
 
 ```toml
 [dependencies]
-active-job = "0.1"
+active-job = { git = "https://github.com/Bindles/active-job" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 tokio-util = "0.7"
 time = "0.3"
@@ -82,11 +82,10 @@ async-trait = "0.1"
 serde = { version = "1", features = ["derive"] }
 
 # Pick one store.
-active-job-redis = "0.1"   # Sidekiq's Redis protocol
-# active-job = { version = "0.1", features = ["memory"] }   # tests
+active-job-redis = { git = "https://github.com/Bindles/active-job" }  # Sidekiq's Redis protocol
 
 # Optional dashboard.
-active-job-axum = "0.1"
+active-job-axum = { git = "https://github.com/Bindles/active-job" }
 ```
 
 MSRV: Rust 1.89. Edition 2024.

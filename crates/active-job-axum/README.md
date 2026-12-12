@@ -1,6 +1,6 @@
 # active-job-axum
 
-A Sidekiq-style dashboard for [`active-job`](https://crates.io/crates/active-job),
+A Sidekiq-style dashboard for [`active-job`](https://github.com/Bindles/active-job),
 as an axum 0.8 router.
 
 It reads any `Broker`: the in-memory store in tests, Redis in production. One
@@ -24,11 +24,13 @@ Part of [#rustports](https://github.com/Bindles/bindles#rust-ports).
 
 ```toml
 [dependencies]
-active-job = "0.1"
-active-job-axum = "0.1"
+active-job = { git = "https://github.com/Bindles/active-job" }
+active-job-axum = { git = "https://github.com/Bindles/active-job" }
 axum = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 ```
+
+Not on crates.io yet. Use the git dependency above.
 
 For a real deployment, add `tower-http` for TLS, compression and request
 tracing.

@@ -1,6 +1,6 @@
 # active-job-redis
 
-The Sidekiq-compatible Redis store for [`active-job`](https://crates.io/crates/active-job).
+The Sidekiq-compatible Redis store for [`active-job`](https://github.com/Bindles/active-job).
 
 Jobs live under the same keys Sidekiq uses, so a Rust worker can take work from
 a queue that a Ruby producer filled, and the Sidekiq dashboard can read the
@@ -24,9 +24,11 @@ Part of [#rustports](https://github.com/Bindles/bindles#rust-ports).
 
 ```toml
 [dependencies]
-active-job = "0.1"
-active-job-redis = "0.1"
+active-job = { git = "https://github.com/Bindles/active-job" }
+active-job-redis = { git = "https://github.com/Bindles/active-job" }
 ```
+
+Not on crates.io yet. Use the git dependency above.
 
 The crate uses `redis` 0.27 with tokio and a connection manager. No Redis
 server is needed to compile or to run the unit tests.
