@@ -9,6 +9,8 @@ protocol.
 [Source](https://github.com/Bindles/active-job) ·
 [Blog: the Sidekiq wire format](https://bindles-rust-ports-qr8ppo.freebuff.site/blog/sidekiq-wire-format)
 
+Part of [#rustports](https://github.com/Bindles/bindles#rust-ports-rustports).
+
 A job is data plus a `perform` method. It crosses a process boundary as the
 Sidekiq job JSON, so a Rust worker and a Ruby Sidekiq worker can share the same
 queues. One job carries one argument (`args` has one value); a payload with
@@ -100,8 +102,8 @@ crate: one function would be below the card floor.
 ## Status
 
 0.1.0. Core, memory broker, retry/dead handling, Redis store, dashboard and a
-demo. 51 tests; the 8 Redis tests skip without a server. Format and clippy
-clean. MSRV 1.89, edition 2021, MIT.
+demo. 52 tests plus one doc test; the 8 Redis tests skip without a server.
+Format and clippy clean. MSRV 1.89, edition 2021, MIT.
 
 Known gaps in 0.1.0:
 
