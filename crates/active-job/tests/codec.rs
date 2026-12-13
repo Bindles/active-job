@@ -43,10 +43,43 @@ fn encode_writes_the_sidekiq_keys() {
         text.contains("\"jid\":\"0123456789abcdef01234567\""),
         "{text}"
     );
-    assert!(text.contains("\"created_at\":1700000000000"), "{text}");
-    assert!(text.contains("\"enqueued_at\":1700000000100"), "{text}");
+    assert!(text.contains("\"created_at\":1700000000.0"), "{text}");
+    assert!(text.contains("\"enqueued_at\":1700000000.1"), "{text}");
     assert!(text.contains("\"retry\":true"), "{text}");
     assert!(text.contains("\"args\":[{"), "{text}");
+}
+
+#[test]
+fn decode_reads_sidekiq_seven_float_seconds() {
+    let json = JOB
+        .replace("1700000000000", "1700000000.25")
+        .replace("1700000000100", "1700000000.5");
+    let job = payload(&json);
+
+    assert_eq!(job.created_at, 1_700_000_000_250);
+    assert_eq!(job.enqueued_at, Some(1_700_000_000_500));
+}
+
+#[test]
+fn decode_reads_a_whole_second_from_an_older_writer() {
+    let json = JOB
+        .replace("1700000000000", "1700000000")
+        .replace("1700000000100", "1700000001");
+    let job = payload(&json);
+
+    assert_eq!(job.created_at, 1_700_000_000_000);
+    assert_eq!(job.enqueued_at, Some(1_700_000_001_000));
+}
+
+#[test]
+fn encode_writes_seconds_that_both_sidekiq_versions_read() {
+    let job = payload(JOB);
+    let text = encode(&job).unwrap();
+
+    // Sidekiq 7 reads float seconds; Sidekiq 8 reads a float as old-format
+    // seconds. Integer milliseconds would be the year 57921 in Sidekiq 7.
+    assert!(text.contains("\"created_at\":1700000000.0"), "{text}");
+    assert!(text.contains("\"enqueued_at\":1700000000.1"), "{text}");
 }
 
 #[test]

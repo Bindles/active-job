@@ -33,3 +33,42 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --workspace
+
+  sidekiq-wire:
+    name: Sidekiq ${{ matrix.sidekiq }} wire format
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        sidekiq: ["7.3", "8.1"]
+    services:
+      redis:
+        image: redis:7.4
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      ACTIVE_JOB_TEST_REDIS: redis://127.0.0.1:6379/15
+      ACTIVE_JOB_TEST_SIDEKIQ: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - name: Install Sidekiq ${{ matrix.sidekiq }}
+        run: gem install sidekiq -v "~> ${{ matrix.sidekiq }}" --no-document
+      - name: Run the wire tests
+        run: |
+          set -o pipefail
+          cargo test -p active-job-redis --test sidekiq_compat -- --nocapture --test-threads=1 2>&1 | tee wire.log
+          if grep -q '^skipped:' wire.log; then
+            echo "::error::The wire tests skipped."
+            exit 1
+          fi

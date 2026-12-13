@@ -173,6 +173,16 @@ ACTIVE_JOB_TEST_REDIS=redis://127.0.0.1/ cargo test -p active-job-redis
 Without the variable they print `skipped` and pass. CI runs a Redis 7 service,
 so a skip fails the job.
 
+The wire compatibility test uses a real Sidekiq client and server:
+
+```sh
+gem install sidekiq
+ACTIVE_JOB_TEST_REDIS=redis://127.0.0.1:6379/15 ACTIVE_JOB_TEST_SIDEKIQ=1 \
+  cargo test -p active-job-redis --test sidekiq_compat -- --nocapture
+```
+
+CI runs it against Sidekiq 7.3 and 8.1.
+
 They cover push and fetch order, schedule and promotion, retry and dead moves,
 exact-member removal, counters and namespacing. Use a dedicated database or a
 throwaway server: the tests write real keys.

@@ -41,6 +41,7 @@ dependencies = [
  "active-job",
  "async-trait",
  "redis",
+ "serde",
  "serde_json",
  "time",
  "tokio",

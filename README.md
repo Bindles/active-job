@@ -10,7 +10,7 @@ get Rails' job model without a Rails process.
 
 Part of [#rustports](https://github.com/Bindles/bindles#rust-ports).
 
-**Status:** 0.1.0. 52 tests plus one doc test. Format and clippy clean. Redis
+**Status:** 0.1.0. 58 tests plus one doc test. Format and clippy clean. Redis
 tests skip when no server is running.
 
 **Not on crates.io yet.** Until the first publish, depend on the git
@@ -372,7 +372,7 @@ ACTIVE_JOB_REDIS_URL=redis://127.0.0.1/ cargo run -p demo
 ## Testing
 
 ```sh
-cargo test --workspace          # 52 tests + 1 doc test
+cargo test --workspace          # 58 tests + 1 doc test
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --check
 ```
@@ -386,6 +386,17 @@ ACTIVE_JOB_TEST_REDIS=redis://127.0.0.1/ cargo test --workspace
 
 Without the variable they print `skipped` and pass. CI runs a Redis 7 service,
 so a skip fails the job.
+
+The Sidekiq compatibility test drives a real Sidekiq client and server. It
+needs Ruby and the sidekiq gem:
+
+```sh
+gem install sidekiq
+ACTIVE_JOB_TEST_REDIS=redis://127.0.0.1:6379/15 ACTIVE_JOB_TEST_SIDEKIQ=1 \
+  cargo test -p active-job-redis --test sidekiq_compat -- --nocapture --test-threads=1
+```
+
+CI runs it against Sidekiq 7.3 and Sidekiq 8.1.
 
 Tests cover the codec, the retry policy, promotion, the retry and dead sets,
 the exact-member removal, the dashboard routes and a full enqueue-run-retry

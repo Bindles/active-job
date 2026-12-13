@@ -41,10 +41,10 @@ pub fn encode(payload: &Payload) -> Result<String, Error> {
     map.insert("args".to_owned(), Value::Array(payload.args.clone()));
     map.insert("queue".to_owned(), Value::String(payload.queue.clone()));
     map.insert("jid".to_owned(), Value::String(payload.jid.clone()));
-    map.insert("created_at".to_owned(), Value::from(payload.created_at));
+    map.insert("created_at".to_owned(), timestamp(payload.created_at));
 
     if let Some(enqueued_at) = payload.enqueued_at {
-        map.insert("enqueued_at".to_owned(), Value::from(enqueued_at));
+        map.insert("enqueued_at".to_owned(), timestamp(enqueued_at));
     }
 
     map.insert(
@@ -60,11 +60,11 @@ pub fn encode(payload: &Payload) -> Result<String, Error> {
     }
 
     if let Some(failed_at) = payload.failed_at {
-        map.insert("failed_at".to_owned(), Value::from(failed_at));
+        map.insert("failed_at".to_owned(), timestamp(failed_at));
     }
 
     if let Some(retried_at) = payload.retried_at {
-        map.insert("retried_at".to_owned(), Value::from(retried_at));
+        map.insert("retried_at".to_owned(), timestamp(retried_at));
     }
 
     if let Some(message) = &payload.error_message {
@@ -91,7 +91,8 @@ pub fn encode(payload: &Payload) -> Result<String, Error> {
 /// Read the Sidekiq JSON object into a payload.
 ///
 /// `class`, `args`, `queue`, `jid` and `created_at` are required, as they are
-/// in Sidekiq. A missing `retry` means `true`, the Sidekiq default.
+/// in Sidekiq. A missing `retry` means `true`, the Sidekiq default. Timestamps
+/// may be float seconds (Sidekiq 7) or integer milliseconds (Sidekiq 8).
 pub fn decode(json: &str) -> Result<Payload, Error> {
     let value: Value = serde_json::from_str(json)?;
 
@@ -149,9 +150,42 @@ pub fn decode(json: &str) -> Result<Payload, Error> {
     })
 }
 
-/// Epoch milliseconds, the Sidekiq timestamp unit.
+/// Epoch milliseconds, the unit [`Payload`] stores.
 pub fn epoch_millis(at: OffsetDateTime) -> i64 {
     (at.unix_timestamp_nanos() / 1_000_000) as i64
+}
+
+/// A timestamp as Sidekiq reads it: float seconds.
+///
+/// Sidekiq 7 writes float seconds. Sidekiq 8 writes integer milliseconds but
+/// still reads a float as seconds. A float is the one format both read, so it
+/// is what this crate writes.
+fn timestamp(millis: i64) -> Value {
+    Value::from(millis as f64 / 1000.0)
+}
+
+/// Epoch milliseconds from either wire format.
+///
+/// Sidekiq 7 writes float seconds (`1765497600.123`). Sidekiq 8 writes integer
+/// milliseconds (`1765497600123`). An integer below the limit is a whole
+/// second from an older writer; 100 billion is the year 5138 in seconds and
+/// 1973 in milliseconds.
+const SECONDS_LIMIT: i64 = 100_000_000_000;
+
+fn timestamp_millis(number: &serde_json::Number) -> Option<i64> {
+    if let Some(value) = number.as_i64() {
+        return Some(if value.abs() < SECONDS_LIMIT {
+            value.saturating_mul(1000)
+        } else {
+            value
+        });
+    }
+
+    let seconds = number.as_f64()?;
+
+    seconds
+        .is_finite()
+        .then(|| (seconds * 1000.0).round() as i64)
 }
 
 /// A Sidekiq jid: 12 random bytes as 24 lower-case hex chars.
@@ -229,12 +263,9 @@ fn take_opt_string(map: &mut Map<String, Value>, key: &str) -> Result<Option<Str
 
 fn take_millis(map: &mut Map<String, Value>, key: &str) -> Result<i64, Error> {
     match map.remove(key) {
-        Some(Value::Number(number)) => number
-            .as_i64()
-            .ok_or_else(|| Error::Invalid(format!("`{key}` must be epoch milliseconds"))),
-        Some(_) => Err(Error::Invalid(format!(
-            "`{key}` must be epoch milliseconds"
-        ))),
+        Some(Value::Number(number)) => timestamp_millis(&number)
+            .ok_or_else(|| Error::Invalid(format!("`{key}` must be a timestamp"))),
+        Some(_) => Err(Error::Invalid(format!("`{key}` must be a timestamp"))),
         None => Err(Error::Invalid(format!("missing `{key}`"))),
     }
 }
@@ -242,13 +273,10 @@ fn take_millis(map: &mut Map<String, Value>, key: &str) -> Result<i64, Error> {
 fn take_opt_millis(map: &mut Map<String, Value>, key: &str) -> Result<Option<i64>, Error> {
     match map.remove(key) {
         None | Some(Value::Null) => Ok(None),
-        Some(Value::Number(number)) => number
-            .as_i64()
+        Some(Value::Number(number)) => timestamp_millis(&number)
             .map(Some)
-            .ok_or_else(|| Error::Invalid(format!("`{key}` must be epoch milliseconds"))),
-        Some(_) => Err(Error::Invalid(format!(
-            "`{key}` must be epoch milliseconds"
-        ))),
+            .ok_or_else(|| Error::Invalid(format!("`{key}` must be a timestamp"))),
+        Some(_) => Err(Error::Invalid(format!("`{key}` must be a timestamp"))),
     }
 }
 
