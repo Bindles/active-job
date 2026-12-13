@@ -88,6 +88,11 @@ active-job-redis = { git = "https://github.com/Bindles/active-job" }  # Sidekiq'
 active-job-axum = { git = "https://github.com/Bindles/active-job" }
 ```
 
+> **When the crate is published.** On crates.io the same dependency takes a version:
+> `active-job = "0.1.0"` instead of `git = "..."`. The exact
+> lines to change are in the
+> [release checklist](https://github.com/Bindles/bindles/blob/main/RELEASE.md).
+
 MSRV: Rust 1.89. Edition 2024.
 
 ## Quick start

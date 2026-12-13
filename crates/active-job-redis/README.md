@@ -28,6 +28,11 @@ active-job = { git = "https://github.com/Bindles/active-job" }
 active-job-redis = { git = "https://github.com/Bindles/active-job" }
 ```
 
+> **When the crate is published.** On crates.io the same dependency takes a version:
+> `active-job-redis = "0.1.0"` instead of `git = "..."`. The exact
+> lines to change are in the
+> [release checklist](https://github.com/Bindles/bindles/blob/main/RELEASE.md).
+
 Not on crates.io yet. Use the git dependency above.
 
 The crate uses `redis` 0.27 with tokio and a connection manager. No Redis

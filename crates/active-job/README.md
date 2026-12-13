@@ -45,6 +45,11 @@ async-trait = "0.1"
 serde = { version = "1", features = ["derive"] }
 ```
 
+> **When the crate is published.** On crates.io the same dependency takes a version:
+> `active-job = "0.1.0"` instead of `git = "..."`. The exact
+> lines to change are in the
+> [release checklist](https://github.com/Bindles/bindles/blob/main/RELEASE.md).
+
 Not on crates.io yet. Use the git dependency above.
 
 No default features are needed. The crate uses tokio for time and tasks,
