@@ -163,12 +163,15 @@ Do not change the prefix while jobs are queued; the old keys become invisible.
 cargo test -p active-job-redis
 ```
 
-Eight tests need a server and skip when `REDIS_URL` is unset:
+Eight tests need a server. Set `ACTIVE_JOB_TEST_REDIS`:
 
 ```sh
 docker run --rm -p 6379:6379 redis:7
-REDIS_URL=redis://127.0.0.1/ cargo test -p active-job-redis
+ACTIVE_JOB_TEST_REDIS=redis://127.0.0.1/ cargo test -p active-job-redis
 ```
+
+Without the variable they print `skipped` and pass. CI runs a Redis 7 service,
+so a skip fails the job.
 
 They cover push and fetch order, schedule and promotion, retry and dead moves,
 exact-member removal, counters and namespacing. Use a dedicated database or a

@@ -1,7 +1,8 @@
 //! The Redis broker against a real server, when `ACTIVE_JOB_TEST_REDIS` is set.
 //!
-//! Without the variable every test prints `skipped` and passes, so the
-//! workspace gate needs no Redis.
+//! Without the variable every test prints `skipped` and passes, so a local
+//! workspace run needs no Redis. On CI the helper panics instead: the workflow
+//! starts a Redis service, and a skip must fail the job.
 
 use std::time::Duration;
 
@@ -13,7 +14,15 @@ use time::OffsetDateTime;
 const JID: &str = "0123456789abcdef01234567";
 
 fn url() -> Option<String> {
-    std::env::var("ACTIVE_JOB_TEST_REDIS").ok()
+    match std::env::var("ACTIVE_JOB_TEST_REDIS") {
+        Ok(url) => Some(url),
+        // The CI job starts a Redis service. A missing variable there means the
+        // gate is broken, so fail instead of skipping.
+        Err(_) if std::env::var("CI").is_ok_and(|value| value == "true") => {
+            panic!("set ACTIVE_JOB_TEST_REDIS: CI must run the Redis tests")
+        }
+        Err(_) => None,
+    }
 }
 
 fn payload(queue: &str, jid: &str) -> Payload {

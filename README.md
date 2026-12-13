@@ -377,12 +377,15 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-Eight Redis tests need a server and skip when `REDIS_URL` is unset:
+Eight Redis tests need a server. Set `ACTIVE_JOB_TEST_REDIS`:
 
 ```sh
 docker run --rm -p 6379:6379 redis:7
-REDIS_URL=redis://127.0.0.1/ cargo test --workspace
+ACTIVE_JOB_TEST_REDIS=redis://127.0.0.1/ cargo test --workspace
 ```
+
+Without the variable they print `skipped` and pass. CI runs a Redis 7 service,
+so a skip fails the job.
 
 Tests cover the codec, the retry policy, promotion, the retry and dead sets,
 the exact-member removal, the dashboard routes and a full enqueue-run-retry
