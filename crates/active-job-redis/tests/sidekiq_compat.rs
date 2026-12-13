@@ -118,6 +118,19 @@ impl Sidekiq {
     }
 }
 
+/// The jid from `push.rb`. A gem may print a banner first, so read the last
+/// line that is a JSON object.
+fn pushed_jid(output: &str) -> String {
+    output
+        .lines()
+        .rev()
+        .find_map(|line| {
+            let value: serde_json::Value = serde_json::from_str(line.trim()).ok()?;
+            value["jid"].as_str().map(str::to_owned)
+        })
+        .unwrap_or_else(|| panic!("push.rb did not print a jid. Output:\n{output}"))
+}
+
 #[tokio::test]
 async fn a_sidekiq_job_runs_on_a_rust_worker() {
     let Some(sidekiq) = Sidekiq::start("ruby-to-rust") else {
@@ -127,9 +140,7 @@ async fn a_sidekiq_job_runs_on_a_rust_worker() {
 
     // A real Sidekiq client writes the job with its own encoder.
     let pushed = sidekiq.ruby("push.rb", &[("WIRE_ARGS", r#"{"n":7,"note":"ruby"}"#)]);
-    let pushed: serde_json::Value =
-        serde_json::from_str(&pushed).expect("push.rb prints one JSON line");
-    let jid = pushed["jid"].as_str().expect("a jid").to_owned();
+    let jid = pushed_jid(&pushed);
 
     let store = RedisStore::connect(&sidekiq.url).await.expect("connect");
     let mut registry = Registry::new();
